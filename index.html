@@ -236,6 +236,21 @@
         .next-btn:hover { box-shadow: 0 0 20px var(--neon-purple); }
 
     </style>
+    <style>
+        :is(a[href],button,input,textarea,select,summary,[tabindex],[role="button"]):focus-visible {
+            outline: 3px solid #0e7490 !important;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 3px #fff !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -538,14 +553,12 @@
                     selectedBox = null;
                 } else {
                     // Error
-                    el.style.borderColor = "var(--neon-pink)";
-                    selectedBox.style.borderColor = "var(--neon-pink)";
+                    const first = selectedBox;
+                    selectedBox = null;
+                    first.classList.remove('selected');
+                    first.style.borderColor = el.style.borderColor = "var(--neon-pink)";
                     setTimeout(() => {
-                        if(!el.classList.contains('selected')) el.style.borderColor = "#444";
-                        if(!selectedBox.classList.contains('matched')) selectedBox.style.borderColor = "var(--neon-pink)"; // keep selected color
-                        selectedBox.classList.remove('selected');
-                        el.classList.remove('selected');
-                        selectedBox = null;
+                        first.style.borderColor = el.style.borderColor = "";
                     }, 500);
                 }
             }
@@ -616,6 +629,7 @@
         ];
 
         let currIndex = 0;
+        let quizHits = 0;
         const qText = document.getElementById('quiz-question');
         const qOptions = document.getElementById('quiz-options');
         const qFeedback = document.getElementById('quiz-feedback');
@@ -645,9 +659,10 @@
             const buttons = qOptions.querySelectorAll('.option-btn');
             
             // Disable all
-            buttons.forEach(b => b.style.pointerEvents = 'none');
+            buttons.forEach(b => b.disabled = true);
 
             if(selectedIndex === q.correct) {
+            quizHits++;
                 btn.classList.add('correct');
                 qFeedback.innerHTML = `<span style="color:var(--neon-green)">[CONEXIÓN ESTABLECIDA]</span> ${q.exp}`;
                 qFeedback.style.borderLeftColor = 'var(--neon-green)';
@@ -662,15 +677,23 @@
         }
 
         qNext.onclick = () => {
+        if (currIndex >= quizData.length) {
+            currIndex = 0;
+            quizHits = 0;
+            qNext.textContent = "Siguiente Protocolo >";
+            renderQuiz();
+            return;
+        }
             currIndex++;
             if(currIndex < quizData.length) {
                 renderQuiz();
             } else {
                 qText.innerText = "SISTEMA DESBLOQUEADO. Módulo C finalizado con éxito.";
+                qText.textContent += ` Aciertos: ${quizHits} de ${quizData.length}.`;
                 qOptions.innerHTML = "";
                 qFeedback.style.display = 'none';
                 qNext.innerText = "REINICIAR SIMULACIÓN";
-                qNext.onclick = () => { currIndex = 0; renderQuiz(); qNext.innerText = "Siguiente Protocolo >"; };
+
             }
         };
 
